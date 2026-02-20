@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Mapa de Contratos — Fiscais</title>
+<link href="style.css" rel="stylesheet"/>
+</head>
+<body>
+<div class="wrap">
+<header class="panel top">
+<div class="brand">
+<div aria-hidden="true" class="logo">
+<svg fill="none" height="20" viewbox="0 0 24 24" width="20">
+<path d="M7 7h10v14H7z" stroke="rgba(234,255,244,.9)" stroke-width="1.6"></path>
+<path d="M9 3h6v4H9z" stroke="rgba(234,255,244,.9)" stroke-width="1.6"></path>
+</svg>
+</div>
+<div>
+<div class="brand-name">
+            Secretaria Municipal de Agricultura, Pecuária e Apoio Comunitário de Jaguaretama/CE
+          </div>
+<h1 class="brand-title">Mapa de Contratos: <span id="dt"></span></h1>
+<div class="sub">Fiscais • Busca • Alertas de vencimento em tempo real • Cards/Tabela • Exportação CSV • Impressão A4</div>
+</div>
+</div>
+</header>
+<section aria-label="Resumo de contratos" class="kpis">
+<div class="panel kpi">
+<div class="row">
+<div class="label">Total de contratos</div>
+<div aria-hidden="true" class="ico">≡</div>
+</div>
+<div class="value" id="k_total">—</div>
+<div class="hint" id="k_totalv">—</div>
+</div>
+<div class="panel kpi">
+<div class="row">
+<div class="label">Vigentes</div>
+<div aria-hidden="true" class="ico">✓</div>
+</div>
+<div class="value" id="k_ok">—</div>
+<div class="hint" id="k_ok2">Sem urgência (fora da janela de alerta)</div>
+</div>
+<div class="panel kpi">
+<div class="row">
+<div class="label">A vencer</div>
+<div aria-hidden="true" class="ico">⏱</div>
+</div>
+<div class="value" id="k_warn">—</div>
+<div class="hint" id="k_warn2">Vencem nos próximos 30 dias</div>
+</div>
+<div class="panel kpi">
+<div class="row">
+<div class="label">Antigos</div>
+<div aria-hidden="true" class="ico">✕</div>
+</div>
+<div class="value" id="k_bad">—</div>
+<div class="hint" id="k_bad2">Já ultrapassou o fim da vigência</div>
+</div>
+</section>
+<nav aria-label="Barra de navegação por fiscais" class="panel nav" id="fiscaisBar"></nav>
+<section aria-label="Ferramentas de busca, filtros e exportação" class="panel toolbar">
+<div class="controls-row">
+<div class="tool-left">
+<h2 id="listTitle">Contratos</h2>
+<div class="search-group">
+<input aria-label="Pesquisar contratos" class="input" id="q" placeholder="Pesquisar por nº do contrato, credor, CNPJ ou objeto…" type="search"/>
+<button aria-label="Limpar todos os filtros e a busca" class="btn-link" id="btnClear" type="button">Limpar filtros</button>
+</div>
+<div class="range hidden">
+<label for="vmin">Valor (R$):</label>
+<span class="vals" id="vLabel">—</span>
+<div class="small">Mín:</div>
+<input aria-label="Valor mínimo" id="vmin" max="100" min="0" step="1" type="range" value="0"/>
+<div class="small">Máx:</div>
+<input aria-label="Valor máximo" id="vmax" max="100" min="0" step="1" type="range" value="100"/>
+</div>
+</div>
+<div class="tool-right">
+<div class="actionsRow actions primary-actions">
+<button aria-label="Filtrar contratos com NF pendente" class="btn-ghost" id="btnFilterNF" title="Filtrar contratos com NF pendente">Pendentes NF</button>
+<button aria-label="Alternar modo de visualização (cards/tabela)" class="btn-ghost" id="viewToggle" type="button">Modo: Cards</button>
+<div class="dd-wrap" id="ddStatus">
+<button aria-expanded="false" aria-haspopup="menu" class="btn-ghost" id="ddStatusBtn" type="button">Todos ▾</button>
+<div aria-label="Menu Status" class="dd-menu hidden" role="menu">
+<!-- preenchido via JS -->
+</div>
+</div>
+<select aria-label="Filtrar por status" class="hidden-select" id="statusFilter"></select>
+<div class="dd-wrap" id="ddGroup">
+<button aria-expanded="false" aria-haspopup="menu" class="btn-ghost" id="ddGroupBtn" type="button">Agrupar: Fiscal ▾</button>
+<div aria-label="Menu Agrupar" class="dd-menu hidden" role="menu">
+<button class="dd-item" data-group="Fiscal" type="button">Agrupar: Fiscal</button>
+<button class="dd-item" data-group="Status" type="button">Agrupar: Status</button>
+<button class="dd-item" data-group="Credor" type="button">Agrupar: Credor</button>
+<button class="dd-item" data-group="Nenhum" type="button">Agrupar: Nenhum</button>
+</div>
+</div>
+<select aria-label="Agrupar por" class="hidden-select" id="groupBy">
+<option value="Fiscal">Agrupar: Fiscal</option>
+<option value="Status">Agrupar: Status</option>
+<option value="Credor">Agrupar: Credor</option>
+<option value="Nenhum">Agrupar: Nenhum</option>
+</select>
+<div class="dd-wrap" id="ddSort">
+<button aria-expanded="false" aria-haspopup="menu" class="btn-ghost" id="ddSortBtn" type="button">Ordenar: fim da vigência (mais próximo) ▾</button>
+<div aria-label="Menu Ordenar" class="dd-menu hidden" role="menu">
+<button class="dd-item" data-sort="fim_asc" type="button">Ordenar: fim da vigência (mais próximo)</button>
+<button class="dd-item" data-sort="fim_desc" type="button">Ordenar: fim da vigência (mais distante)</button>
+<button class="dd-item" data-sort="inicio_asc" type="button">Ordenar: início da vigência (mais próximo)</button>
+<button class="dd-item" data-sort="valor_desc" type="button">Ordenar: valor (maior)</button>
+<button class="dd-item" data-sort="valor_asc" type="button">Ordenar: valor (menor)</button>
+<button class="dd-item" data-sort="numero_asc" type="button">Ordenar: nº do contrato (A–Z)</button>
+</div>
+</div>
+<select aria-label="Ordenar" class="hidden-select" id="sortBy">
+<option value="fim_asc">Ordenar: fim da vigência (mais próximo)</option><option value="fim_desc">Ordenar: fim da vigência (mais distante)</option><option value="inicio_asc">Ordenar: início da vigência (mais próximo)</option><option value="valor_desc">Ordenar: valor (maior)</option><option value="valor_asc">Ordenar: valor (menor)</option><option value="numero_asc">Ordenar: nº do contrato (A–Z)</option>
+</select>
+<div class="dd-wrap" id="ddVincular">
+<button aria-expanded="false" aria-haspopup="menu" class="btn-ghost" id="ddVincularBtn" type="button">Vincular ▾</button>
+<div aria-label="Menu Vincular" class="dd-menu hidden" role="menu">
+<button class="dd-item" id="btnVincularPasta" type="button">Vincular Pasta</button>
+<button aria-label="Vincular arquivo script.js para salvar direto na pasta" class="dd-item" id="btnVincular" title="Vincular arquivo script.js para salvar direto na pasta" type="button">Vincular Arquivo</button>
+</div>
+</div>
+<div class="dd-wrap" id="ddBackup">
+<button aria-expanded="false" aria-haspopup="menu" class="btn-ghost" id="ddBackupBtn" type="button">Backup ▾</button>
+<div aria-label="Menu Backup" class="dd-menu hidden" role="menu">
+<button aria-label="Exportar lista filtrada para CSV" class="dd-item" id="btnCSV" type="button">Baixar CSV</button>
+<button aria-label="Salvar backup dos dados modificados" class="dd-item" id="btnExportJson" title="Salvar backup dos dados modificados">Backup de Dados</button>
+<button aria-label="Carregar backup de dados salvo" class="dd-item" id="btnImportJson" title="Carregar backup de dados salvo">Restaurar Backup</button>
+<input accept=".json" class="hidden" id="fileInput" type="file"/>
+</div>
+</div>
+</div>
+<div class="actionsRow actions secondary-actions">
+<button aria-label="Ajuda rápida" class="btn-ghost" id="btnHelp" type="button">Ajuda</button>
+</div>
+</div>
+</div>
+</section>
+<section aria-label="Cronograma anual de contratos" class="panel gantt">
+<div aria-expanded="false" aria-label="Abrir ou recolher cronograma" class="gantt-toggle" id="ganttToggle" role="button" tabindex="0">
+<div>
+<h3 class="m-0" id="ganttTitle">Cronograma</h3>
+<div class="sub2 hidden" id="ganttSub">Exibe os contratos que cruzam o ano atual (com corte no intervalo do ano).</div>
+</div>
+<div aria-hidden="true" class="chev" id="ganttChev">▾</div>
+</div>
+<div class="gantt-wrap hidden" id="ganttWrap">
+<div class="gantt-inner">
+<div class="gantt-months" id="ganttMonths"></div>
+<div class="gantt-bars" id="ganttBars"></div>
+</div>
+</div>
+</section>
+<main aria-label="Lista de contratos" class="sections" id="grid"></main>
+<div aria-label="Visualização em tabela (planilha)" class="view-wrap hidden" id="tableView">
+<div class="panel section section-pad">
+<div class="section-head mb-10">
+<h3 class="m-0">Tabela (compacta)</h3>
+<div class="counts">
+<span class="tag"><span class="dot ok"></span><span id="tbl_ok">0</span> vigentes</span>
+<span class="tag"><span class="dot warn"></span><span id="tbl_warn">0</span> a vencer</span>
+<span class="tag"><span class="dot bad"></span><span id="tbl_bad">0</span> antigos</span>
+</div>
+</div>
+<div class="table-wrap" id="tableWrap"></div>
+</div>
+</div>
+<div class="footer" id="footer">Sistema carregado</div>
+<div class="footer">© 2026 — Emanuelle Santos</div>
+</div>
+<div aria-live="polite" class="toast" id="toast" role="status"></div>
+<dialog class="help-dlg" id="helpDlg">
+<div class="help-dlg-head">
+<div class="help-dlg-head-row">
+<strong class="fs-14">Ajuda rápida</strong>
+<button aria-label="Fechar ajuda" class="btn-ghost" id="helpClose" type="button">Fechar</button>
+</div>
+</div>
+<div class="help-dlg-body">
+  <ul class="helpList">
+    <li><b>Cores de Alerta:</b> 
+      <br><span class="status-dot dot-ok"></span> <b>Verde:</b> Contrato vigente e regular.
+      <br><span class="status-dot dot-warn"></span> <b>Amarelo:</b> Alerta de vencimento (menos de 30 dias).
+      <br><span class="status-dot dot-bad"></span> <b>Vermelho:</b> Contrato expirado.
+    </li>
+    <hr style="opacity: 0.1; margin: 10px 0;">
+    <li><b>Botão "Renovado":</b> Atualiza a vigência e limpa alertas de atraso.</li>
+    <li><b>Botão "NF":</b> Alterna o status de atesto da Nota Fiscal.</li>
+    <li><b>Ícone de Lápis:</b> Abre a edição. O card ficará destacado em verde enquanto o painel estiver aberto.</li>
+    <li><b>Impressora:</b> Gera PDF individual do contrato selecionado.</li>
+    <li><b>Filtro por Fiscal:</b> Clique no nome do fiscal no card para ver apenas os contratos dele.</li>
+    <li><b>Cópia de CNPJ:</b> Clique no número do CNPJ para copiar automaticamente.</li>
+  </ul>
+</div>
+</dialog>
+<script src="script.js"></script>
+<div class="modal-overlay" id="editModal">
+<div class="modal-content">
+<h2>Editar Contrato</h2>
+<input id="edit-id" type="hidden"/>
+<div class="modal-field"><label>Objeto</label><textarea id="edit-objeto" rows="4"></textarea></div>
+<div class="modal-field"><label>Valor (R$)</label><input id="edit-valor" step="0.01" type="number"/></div>
+<div class="row-gap-10">
+<div class="modal-field flex-1"><label>Início</label><input id="edit-inicio" type="text"/></div>
+<div class="modal-field flex-1"><label>Fim</label><input id="edit-fim" type="text"/></div>
+</div>
+<div class="modal-field"><label>Tipo de Aditivo</label>
+<select class="field-control" id="aditivo-tipo">
+<option value="Valor">Valor</option>
+<option value="Prazo">Prazo</option>
+</select>
+</div>
+<div class="modal-field"><label>Descrição do Aditivo</label><input class="field-control" id="aditivo-desc" placeholder="Ex: Acréscimo de R$ 1.200,00 / Prorrogação até 31/12/2026" type="text"/></div>
+<div class="aditivos-actions">
+<button aria-label="Adicionar aditivo ao contrato" class="btn-ghost" onclick="addAditivoFromModal()" title="Adicionar aditivo ao contrato" type="button">Adicionar Aditivo</button>
+</div>
+<div class="aditivos-preview" id="aditivosPreview"></div>
+<div class="modal-actions">
+<button class="btn-ghost" onclick="closeModal()">Cancelar</button>
+<button class="btn-ghost btn-ok" onclick="saveModal()">Salvar</button>
+</div>
+</div>
+</div>
+</body>
+</html>
